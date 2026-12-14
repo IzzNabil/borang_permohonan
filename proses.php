@@ -1,3 +1,4 @@
+
 <?php
 session_start();
 
@@ -6,105 +7,69 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$nama = trim($_POST['nama'] ?? '');
-$no_matrik = trim($_POST['no_matrik'] ?? '');
-$email = trim($_POST['email'] ?? '');
-$no_telefon = trim($_POST['no_telefon'] ?? '');
+$conn = new mysqli("localhost", "root", "", "borang_permohonan");
 
-$old = [
-    'nama' => $nama,
-    'no_matrik' => $no_matrik,
-    'email' => $email,
-    'no_telefon' => $no_telefon
-];
-
-$errors = [];
-
-if (empty($nama)) {
-    $errors[] = "Nama penuh wajib diisi.";
+if ($conn->connect_error) {
+    die("Database connection failed: " . $conn->connect_error);
 }
 
-if (empty($no_matrik)) {
-    $errors[] = "No matrik wajib diisi.";
-}
+$conn->set_charset("utf8mb4");
 
-if (empty($email)) {
-    $errors[] = "Email wajib diisi.";
-} elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-    $errors[] = "Format email tidak sah.";
-}
+$id = (int)($_POST['id'] ?? 0);
+$nama = trim($_POST['nama'] ?? "");
+$no_matrik = trim($_POST['no_matrik'] ?? "");
+$email = trim($_POST['email'] ?? "");
+$no_telefon = trim($_POST['no_telefon'] ?? "");
+$tarikh_permohonan = trim($_POST['tarikh_permohonan'] ?? "");
 
-if (empty($no_telefon)) {
-    $errors[] = "No telefon wajib diisi.";
-}
-
-if (!empty($errors)) {
-    $_SESSION['errors'] = $errors;
-    $_SESSION['old'] = $old;
-
+if (
+    $nama === "" ||
+    $no_matrik === "" ||
+    $email === "" ||
+    $no_telefon === "" ||
+    $tarikh_permohonan === "" ||
+    !filter_var($email, FILTER_VALIDATE_EMAIL)
+) {
+    $_SESSION['mesej'] = "Sila lengkapkan semua maklumat dengan betul.";
     header("Location: index.php");
     exit;
 }
 
-$_SESSION['permohonan'] = $old;
-
-foreach ($old as $key => $value) {
-    setcookie($key, $value, time() + 86400, "/");
+if ($id > 0) {
+    $stmt = $conn->prepare("UPDATE permohonan SET nama=?, no_matrik=?, email=?, no_telefon=?, tarikh_permohonan=? WHERE id=?");
+    $stmt->bind_param("sssssi", $nama, $no_matrik, $email, $no_telefon, $tarikh_permohonan, $id);
+    $successMessage = "Rekod berjaya dikemaskini.";
+} else {
+    $stmt = $conn->prepare("INSERT INTO permohonan (nama, no_matrik, email, no_telefon, tarikh_permohonan) VALUES (?, ?, ?, ?, ?)");
+    $stmt->bind_param("sssss", $nama, $no_matrik, $email, $no_telefon, $tarikh_permohonan);
+    $successMessage = "Rekod baharu berjaya ditambah.";
 }
 
-try {
-    $pdo = new PDO(
-        "mysql:host=localhost;dbname=borang_permohonan;charset=utf8mb4",
-        "root",
-        ""
-    );
+if ($stmt->execute()) {
 
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $_SESSION['data_permohonan'] = [
+        "nama" => $nama,
+        "no_matrik" => $no_matrik,
+        "email" => $email,
+        "no_telefon" => $no_telefon,
+        "tarikh_permohonan" => $tarikh_permohonan
+    ];
 
-    $check = $pdo->query(
-        "SELECT id FROM permohonan ORDER BY id DESC LIMIT 1"
-    );
+    setcookie("nama", $nama, time() + 3600, "/");
+    setcookie("no_matrik", $no_matrik, time() + 3600, "/");
+    setcookie("email", $email, time() + 3600, "/");
+    setcookie("no_telefon", $no_telefon, time() + 3600, "/");
+    setcookie("tarikh_permohonan", $tarikh_permohonan, time() + 3600, "/");
 
-    $existing = $check->fetch(PDO::FETCH_ASSOC);
+    $_SESSION['mesej'] = $successMessage;
 
-    if ($existing) {
-        $stmt = $pdo->prepare(
-            "UPDATE permohonan
-             SET nama = ?, no_matrik = ?, email = ?,
-                 no_telefon = ?, tarikh_permohonan = NOW()
-             WHERE id = ?"
-        );
-
-        $stmt->execute([
-            $nama,
-            $no_matrik,
-            $email,
-            $no_telefon,
-            $existing['id']
-        ]);
-
-        $_SESSION['flash'] = "Rekod berjaya dikemaskini.";
-
-    } else {
-        $stmt = $pdo->prepare(
-            "INSERT INTO permohonan
-            (nama, no_matrik, email, no_telefon, tarikh_permohonan)
-            VALUES (?, ?, ?, ?, NOW())"
-        );
-
-        $stmt->execute([
-            $nama,
-            $no_matrik,
-            $email,
-            $no_telefon
-        ]);
-
-        $_SESSION['flash'] = "Rekod berjaya disimpan.";
-    }
-
-} catch (PDOException $e) {
-    $_SESSION['flash'] = "Ralat: Tidak dapat menyimpan data ke MySQL.";
+} else {
+    $_SESSION['mesej'] = "Ralat: " . $stmt->error;
 }
 
-header("Location: index.php?papar=mysql");
+$stmt->close();
+$conn->close();
+
+header("Location: index.php");
 exit;
+?>

@@ -1,46 +1,50 @@
+
 <?php
 session_start();
 
-$papar = $_GET['papar'] ?? 'session';
+$conn = new mysqli("localhost", "root", "", "borang_permohonan");
 
-$errors = $_SESSION['errors'] ?? [];
-$old = $_SESSION['old'] ?? [];
-$flash = $_SESSION['flash'] ?? null;
-
-unset($_SESSION['errors'], $_SESSION['old'], $_SESSION['flash']);
-
-$data = [];
-$senarai = [];
-$ralatDB = '';
-
-if ($papar == 'session') {
-    $data = $_SESSION['permohonan'] ?? [];
-
-} elseif ($papar == 'cookies') {
-    foreach (['nama', 'no_matrik', 'email', 'no_telefon'] as $field) {
-        if (isset($_COOKIE[$field])) {
-            $data[$field] = $_COOKIE[$field];
-        }
-    }
-
-} elseif ($papar == 'mysql') {
-    try {
-        $pdo = new PDO(
-            "mysql:host=localhost;dbname=borang_permohonan;charset=utf8mb4",
-            "root",
-            ""
-        );
-
-        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-
-        $stmt = $pdo->query(
-            "SELECT * FROM permohonan ORDER BY id DESC LIMIT 1"
-        );
-
-        $data = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
-
-    } catch (PDOException $e) {
-        $ralatDB = "Database tidak dapat dihubungkan.";
-    }
+if ($conn->connect_error) {
+    die("Database connection failed: " . $conn->connect_error);
 }
+
+$conn->set_charset("utf8mb4");
+
+$data = [
+    "id" => "",
+    "nama" => "",
+    "no_matrik" => "",
+    "email" => "",
+    "no_telefon" => "",
+    "tarikh_permohonan" => ""
+];
+
+if (isset($_GET['edit'])) {
+    $id = (int)$_GET['edit'];
+
+    $stmt = $conn->prepare("SELECT * FROM permohonan WHERE id = ?");
+    $stmt->bind_param("i", $id);
+    $stmt->execute();
+
+    $result = $stmt->get_result();
+
+    if ($result->num_rows > 0) {
+        $data = $result->fetch_assoc();
+    }
+
+    $stmt->close();
+}
+
+$paparan = $_GET['papar'] ?? "";
+
+$mesej = $_SESSION['mesej'] ?? "";
+unset($_SESSION['mesej']);
+
+$sessionData = $_SESSION['data_permohonan'] ?? [];
+
+$senarai = $conn->query("SELECT * FROM permohonan ORDER BY id DESC");
+
 require 'borang.view.php';
+
+$conn->close();
+?>
