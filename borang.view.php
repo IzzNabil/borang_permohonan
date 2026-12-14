@@ -32,31 +32,31 @@
 
                 <div class="mb-3">
                     <label for="nama" class="form-label">Nama Penuh <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control<?php echo salah('nama'); ?>" id="nama" name="nama" value="<?php echo h($data['nama']); ?>" required>
+                    <input type="text" class="form-control<?php echo salah('nama'); ?>" id="nama" name="nama" value="<?php echo h($data['nama']); ?>">
                     <?php mesej('nama'); ?>
                 </div>
 
                 <div class="mb-3">
                     <label for="no_matrik" class="form-label">No. Matrik <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control<?php echo salah('no_matrik'); ?>" id="no_matrik" name="no_matrik" value="<?php echo h($data['no_matrik']); ?>" required>
+                    <input type="text" class="form-control<?php echo salah('no_matrik'); ?>" id="no_matrik" name="no_matrik" value="<?php echo h($data['no_matrik']); ?>">
                     <?php mesej('no_matrik'); ?>
                 </div>
 
                 <div class="mb-3">
                     <label for="no_telefon" class="form-label">No. Telefon <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control<?php echo salah('no_telefon'); ?>" id="no_telefon" name="no_telefon" value="<?php echo h($data['no_telefon']); ?>" required>
+                    <input type="text" class="form-control<?php echo salah('no_telefon'); ?>" id="no_telefon" name="no_telefon" value="<?php echo h($data['no_telefon']); ?>">
                     <?php mesej('no_telefon'); ?>
                 </div>
 
                 <div class="mb-3">
                     <label for="emel" class="form-label">E-mel <span class="text-danger">*</span></label>
-                    <input type="email" class="form-control<?php echo salah('emel'); ?>" id="emel" name="emel" value="<?php echo h($data['emel']); ?>" required>
+                    <input type="text" class="form-control<?php echo salah('emel'); ?>" id="emel" name="emel" value="<?php echo h($data['emel']); ?>">
                     <?php mesej('emel'); ?>
                 </div>
 
                 <div class="mb-3">
                     <label for="jantina" class="form-label">Jantina <span class="text-danger">*</span></label>
-                    <select class="form-select<?php echo salah('jantina'); ?>" id="jantina" name="jantina" required>
+                    <select class="form-select<?php echo salah('jantina'); ?>" id="jantina" name="jantina">
                         <option value="">-- Pilih Jantina --</option>
                         <option value="Lelaki" <?php echo $data['jantina'] == 'Lelaki' ? 'selected' : ''; ?>>Lelaki</option>
                         <option value="Perempuan" <?php echo $data['jantina'] == 'Perempuan' ? 'selected' : ''; ?>>Perempuan</option>
