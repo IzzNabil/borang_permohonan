@@ -1,247 +1,256 @@
 
+<?php
+$old = $_SESSION['old'] ?? [];
+$errors = $_SESSION['errors'] ?? [];
+
+unset($_SESSION['old'], $_SESSION['errors']);
+
+function value($name, $edit, $old) {
+    return e($old[$name] ?? $edit[$name] ?? '');
+}
+
+function displaySession($data) {
+    if (!is_array($data)) {
+        return '<span>' . e($data) . '</span>';
+    }
+
+    $html = '<table class="table table-bordered table-sm mb-0">';
+
+    foreach ($data as $key => $item) {
+        $html .= '<tr>';
+        $html .= '<th class="table-light" style="width:30%">' . e($key) . '</th>';
+        $html .= '<td>';
+
+        if (is_array($item)) {
+            $html .= displaySession($item);
+        } else {
+            $html .= e($item);
+        }
+
+        $html .= '</td></tr>';
+    }
+
+    return $html . '</table>';
+}
+?>
+
 <!DOCTYPE html>
 <html lang="ms">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Borang Permohonan</title>
-
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: #f2f4f7;
-            margin: 0;
-            padding: 30px;
-        }
-
-        .container {
-            max-width: 850px;
-            margin: auto;
-            background: white;
-            padding: 25px;
-            border-radius: 10px;
-        }
-
-        h2 {
-            text-align: center;
-        }
-
-        label {
-            display: block;
-            margin-top: 15px;
-        }
-
-        input {
-            width: 100%;
-            padding: 10px;
-            margin-top: 5px;
-            box-sizing: border-box;
-        }
-
-        button {
-            padding: 11px 18px;
-            margin-top: 18px;
-            border: none;
-            border-radius: 5px;
-            color: white;
-            cursor: pointer;
-        }
-
-        .submit {
-            background: #198754;
-        }
-
-        .session {
-            background: #2563eb;
-        }
-
-        .cookies {
-            background: #d97706;
-        }
-
-        .mysql {
-            background: #15803d;
-        }
-
-        .new {
-            background: #6c757d;
-            color: white;
-            padding: 11px 18px;
-            border-radius: 5px;
-            text-decoration: none;
-            display: inline-block;
-            margin-top: 18px;
-        }
-
-        .message {
-            background: #d1e7dd;
-            padding: 12px;
-            margin-bottom: 15px;
-            border-radius: 5px;
-        }
-
-        .result {
-            background: #f1f5f9;
-            padding: 15px;
-            margin-top: 20px;
-            border-radius: 8px;
-            overflow-x: auto;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 15px;
-            font-size: 13px;
-        }
-
-        th, td {
-            border: 1px solid #ddd;
-            padding: 8px;
-            text-align: left;
-        }
-
-        th {
-            background: #198754;
-            color: white;
-        }
-
-        .edit {
-            color: #2563eb;
-        }
-    </style>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
 
-<body>
+<body class="bg-light">
 
-<div class="container">
-
-    <h2>Borang Permohonan</h2>
-
-    <?php if ($mesej): ?>
-        <div class="message">
-            <?= htmlspecialchars($mesej) ?>
+<div class="container py-5">
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white text-center">
+            <h3>Borang Permohonan</h3>
         </div>
-    <?php endif; ?>
 
-    <form action="proses.php" method="POST">
+        <div class="card-body">
 
-        <input type="hidden" name="id" value="<?= htmlspecialchars((string)$data['id']) ?>">
-
-        <label>Nama</label>
-        <input type="text" name="nama" value="<?= htmlspecialchars($data['nama']) ?>" required>
-
-        <label>No Matrik</label>
-        <input type="text" name="no_matrik" value="<?= htmlspecialchars($data['no_matrik']) ?>" required>
-
-        <label>Email</label>
-        <input type="email" name="email" value="<?= htmlspecialchars($data['email']) ?>" required>
-
-        <label>No Telefon</label>
-        <input type="text" name="no_telefon" value="<?= htmlspecialchars($data['no_telefon']) ?>" required>
-
-        <label>Tarikh Permohonan</label>
-        <input type="date" name="tarikh_permohonan" value="<?= htmlspecialchars($data['tarikh_permohonan']) ?>" required>
-
-        <button type="submit" class="submit">
-            <?= $data['id'] ? "Kemaskini Rekod" : "Hantar Permohonan" ?>
-        </button>
-
-        <a href="index.php" class="new">Rekod Baharu</a>
-
-    </form>
-
-    <hr>
-
-    <a href="index.php?papar=session">
-        <button type="button" class="session">SESSION</button>
-    </a>
-
-    <a href="index.php?papar=cookies">
-        <button type="button" class="cookies">COOKIES</button>
-    </a>
-
-    <a href="index.php?papar=mysql">
-        <button type="button" class="mysql">MYSQL</button>
-    </a>
-
-    <?php if ($paparan === "session"): ?>
-
-        <div class="result">
-            <h3>SESSION</h3>
-
-            <?php if (!empty($sessionData)): ?>
-                <?php foreach ($sessionData as $key => $value): ?>
-                    <p>
-                        <strong><?= htmlspecialchars($key) ?>:</strong>
-                        <?= htmlspecialchars($value) ?>
-                    </p>
-                <?php endforeach; ?>
-            <?php else: ?>
-                <p>Tiada data Session. Sila hantar borang dahulu.</p>
+            <?php if (isset($_SESSION['mesej'])): ?>
+                <div class="alert alert-info">
+                    <?= e($_SESSION['mesej']) ?>
+                </div>
+                <?php unset($_SESSION['mesej']); ?>
             <?php endif; ?>
-        </div>
 
-    <?php elseif ($paparan === "cookies"): ?>
+            <div class="d-flex flex-wrap gap-2 mb-4">
+                <a href="index.php?view=form" class="btn btn-primary">Borang</a>
+                <a href="index.php?view=session" class="btn btn-secondary">Session</a>
+                <a href="index.php?view=cookies" class="btn btn-secondary">Cookies</a>
+                <a href="index.php?view=mysql" class="btn btn-secondary">MySQL</a>
+            </div>
 
-        <div class="result">
-            <h3>COOKIES</h3>
+            <?php if ($view === 'form'): ?>
 
-            <?php if (isset($_COOKIE['nama'])): ?>
+                <h5 class="mb-3">
+                    <?= $edit ? 'Kemaskini Permohonan' : 'Maklumat Permohonan' ?>
+                </h5>
 
-                <p><strong>Nama:</strong> <?= htmlspecialchars($_COOKIE['nama']) ?></p>
-                <p><strong>No Matrik:</strong> <?= htmlspecialchars($_COOKIE['no_matrik'] ?? '') ?></p>
-                <p><strong>Email:</strong> <?= htmlspecialchars($_COOKIE['email'] ?? '') ?></p>
-                <p><strong>No Telefon:</strong> <?= htmlspecialchars($_COOKIE['no_telefon'] ?? '') ?></p>
-                <p><strong>Tarikh Permohonan:</strong> <?= htmlspecialchars($_COOKIE['tarikh_permohonan'] ?? '') ?></p>
+                <form action="proses.php" method="POST">
+                    <input type="hidden" name="edit_id" value="<?= e($edit['id'] ?? '') ?>">
 
-            <?php else: ?>
+                    <div class="mb-3">
+                        <label class="form-label">Nama *</label>
+                        <input type="text" name="nama" class="form-control" value="<?= value('nama', $edit, $old) ?>" required>
+                        <div class="text-danger"><?= e($errors['nama'] ?? '') ?></div>
+                    </div>
 
-                <p>Tiada data Cookies.</p>
+                    <div class="mb-3">
+                        <label class="form-label">No. Matrik *</label>
+                        <input type="text" name="no_matrik" class="form-control" value="<?= value('no_matrik', $edit, $old) ?>" required>
+                        <div class="text-danger"><?= e($errors['no_matrik'] ?? '') ?></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Email *</label>
+                        <input type="email" name="email" class="form-control" value="<?= value('email', $edit, $old) ?>" required>
+                        <div class="text-danger"><?= e($errors['email'] ?? '') ?></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">No. Telefon *</label>
+                        <input type="text" name="no_telefon" class="form-control" value="<?= value('no_telefon', $edit, $old) ?>" required>
+                        <div class="text-danger"><?= e($errors['no_telefon'] ?? '') ?></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Tarikh Permohonan *</label>
+                        <input type="date" name="tarikh_permohonan" class="form-control" value="<?= value('tarikh_permohonan', $edit, $old) ?>" required>
+                        <div class="text-danger"><?= e($errors['tarikh_permohonan'] ?? '') ?></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">No. Kad Pengenalan *</label>
+                        <input type="text" name="no_kp" class="form-control" value="<?= value('no_kp', $edit, $old) ?>" required>
+                        <div class="text-danger"><?= e($errors['no_kp'] ?? '') ?></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Jantina *</label>
+                        <select name="jantina" class="form-select" required>
+                            <option value="">Pilih Jantina</option>
+                            <option value="Lelaki" <?= value('jantina', $edit, $old) === 'Lelaki' ? 'selected' : '' ?>>Lelaki</option>
+                            <option value="Perempuan" <?= value('jantina', $edit, $old) === 'Perempuan' ? 'selected' : '' ?>>Perempuan</option>
+                        </select>
+                        <div class="text-danger"><?= e($errors['jantina'] ?? '') ?></div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Hantar</button>
+                    <a href="index.php" class="btn btn-secondary">Back</a>
+                </form>
+
+            <?php elseif ($view === 'session'): ?>
+
+                <div class="card border-primary">
+                    <div class="card-header bg-primary text-white">Session</div>
+                    <div class="card-body">
+                        <?php if (!empty($_SESSION)): ?>
+                            <?php foreach ($_SESSION as $key => $item): ?>
+                                <div class="mb-3">
+                                    <h6 class="fw-bold"><?= e($key) ?></h6>
+                                    <?= displaySession($item) ?>
+                                </div>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <p class="text-muted mb-0">Tiada data Session.</p>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+            <?php elseif ($view === 'cookies'): ?>
+
+                <div class="card border-primary">
+                    <div class="card-header bg-primary text-white">Cookies</div>
+                    <div class="card-body">
+
+                        <?php
+                        $cookieFields = [
+                            'nama' => 'Nama',
+                            'no_matrik' => 'No. Matrik',
+                            'email' => 'Email',
+                            'no_telefon' => 'No. Telefon',
+                            'tarikh_permohonan' => 'Tarikh Permohonan',
+                            'no_kp' => 'No. Kad Pengenalan',
+                            'jantina' => 'Jantina'
+                        ];
+
+                        $hasCookies = false;
+
+                        foreach ($cookieFields as $key => $label) {
+                            if (isset($_COOKIE['permohonan_' . $key])) {
+                                $hasCookies = true;
+                                break;
+                            }
+                        }
+                        ?>
+
+                        <?php if ($hasCookies): ?>
+                            <table class="table table-bordered table-striped">
+                                <thead class="table-primary">
+                                    <tr>
+                                        <th>Bil.</th>
+                                        <th>Maklumat</th>
+                                        <th>Data Cookies</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php $bil = 1; ?>
+                                    <?php foreach ($cookieFields as $key => $label): ?>
+                                        <?php if (isset($_COOKIE['permohonan_' . $key])): ?>
+                                            <tr>
+                                                <td><?= $bil++ ?></td>
+                                                <td><?= e($label) ?></td>
+                                                <td><?= e($_COOKIE['permohonan_' . $key]) ?></td>
+                                            </tr>
+                                        <?php endif; ?>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                            <p class="text-muted mb-0">Cookies disimpan selama 5 minit.</p>
+                        <?php else: ?>
+                            <p class="text-muted mb-0">Tiada data Cookies. Hantar borang terlebih dahulu.</p>
+                        <?php endif; ?>
+
+                    </div>
+                </div>
+
+            <?php elseif ($view === 'mysql'): ?>
+
+                <div class="card border-primary">
+                    <div class="card-header bg-primary text-white">Senarai Permohonan MySQL</div>
+                    <div class="card-body table-responsive">
+                        <table class="table table-bordered table-striped">
+                            <thead class="table-primary">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nama</th>
+                                    <th>No. Matrik</th>
+                                    <th>Email</th>
+                                    <th>No. Telefon</th>
+                                    <th>Tarikh</th>
+                                    <th>No. KP</th>
+                                    <th>Jantina</th>
+                                    <th>Tindakan</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php if ($result && $result->num_rows > 0): ?>
+                                    <?php while ($row = $result->fetch_assoc()): ?>
+                                        <tr>
+                                            <td><?= e($row['id']) ?></td>
+                                            <td><?= e($row['nama']) ?></td>
+                                            <td><?= e($row['no_matrik']) ?></td>
+                                            <td><?= e($row['email']) ?></td>
+                                            <td><?= e($row['no_telefon']) ?></td>
+                                            <td><?= e($row['tarikh_permohonan']) ?></td>
+                                            <td><?= e($row['no_kp']) ?></td>
+                                            <td><?= e($row['jantina']) ?></td>
+                                            <td>
+                                                <a href="index.php?edit=<?= e($row['id']) ?>" class="btn btn-warning btn-sm">Edit</a>
+                                            </td>
+                                        </tr>
+                                    <?php endwhile; ?>
+                                <?php else: ?>
+                                    <tr>
+                                        <td colspan="9" class="text-center">Tiada rekod.</td>
+                                    </tr>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
 
             <?php endif; ?>
+
         </div>
-
-    <?php elseif ($paparan === "mysql"): ?>
-
-        <div class="result">
-            <h3>MYSQL</h3>
-
-            <table>
-                <tr>
-                    <th>ID</th>
-                    <th>Nama</th>
-                    <th>No Matrik</th>
-                    <th>Email</th>
-                    <th>No Telefon</th>
-                    <th>Tarikh</th>
-                    <th>Tindakan</th>
-                </tr>
-
-                <?php if ($senarai && $senarai->num_rows > 0): ?>
-                    <?php while ($row = $senarai->fetch_assoc()): ?>
-                        <tr>
-                            <td><?= htmlspecialchars($row['id']) ?></td>
-                            <td><?= htmlspecialchars($row['nama']) ?></td>
-                            <td><?= htmlspecialchars($row['no_matrik']) ?></td>
-                            <td><?= htmlspecialchars($row['email']) ?></td>
-                            <td><?= htmlspecialchars($row['no_telefon']) ?></td>
-                            <td><?= htmlspecialchars($row['tarikh_permohonan']) ?></td>
-                            <td>
-                                <a class="edit" href="index.php?edit=<?= (int)$row['id'] ?>">Edit</a>
-                            </td>
-                        </tr>
-                    <?php endwhile; ?>
-                <?php else: ?>
-                    <tr>
-                        <td colspan="7">Tiada rekod.</td>
-                    </tr>
-                <?php endif; ?>
-            </table>
-        </div>
-
-    <?php endif; ?>
-
+    </div>
 </div>
 
 </body>

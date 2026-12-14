@@ -10,41 +10,30 @@ if ($conn->connect_error) {
 
 $conn->set_charset("utf8mb4");
 
-$data = [
-    "id" => "",
-    "nama" => "",
-    "no_matrik" => "",
-    "email" => "",
-    "no_telefon" => "",
-    "tarikh_permohonan" => ""
-];
+$view = $_GET['view'] ?? 'form';
+$edit = null;
 
 if (isset($_GET['edit'])) {
-    $id = (int)$_GET['edit'];
+    $id = (int) $_GET['edit'];
 
     $stmt = $conn->prepare("SELECT * FROM permohonan WHERE id = ?");
     $stmt->bind_param("i", $id);
     $stmt->execute();
 
-    $result = $stmt->get_result();
+    $edit = $stmt->get_result()->fetch_assoc();
 
-    if ($result->num_rows > 0) {
-        $data = $result->fetch_assoc();
+    if (!$edit) {
+        die("Rekod tidak dijumpai.");
     }
 
-    $stmt->close();
+    $view = 'form';
 }
 
-$paparan = $_GET['papar'] ?? "";
+$result = $conn->query("SELECT * FROM permohonan ORDER BY id DESC");
 
-$mesej = $_SESSION['mesej'] ?? "";
-unset($_SESSION['mesej']);
-
-$sessionData = $_SESSION['data_permohonan'] ?? [];
-
-$senarai = $conn->query("SELECT * FROM permohonan ORDER BY id DESC");
+function e($value) {
+    return htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8');
+}
 
 require 'borang.view.php';
-
-$conn->close();
 ?>
