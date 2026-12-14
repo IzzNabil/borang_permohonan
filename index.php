@@ -1,89 +1,106 @@
 
 <?php
+
+ini_set('display_errors', 1);
+error_reporting(E_ALL);
+
 session_start();
 
-$conn = new mysqli("localhost", "root", "", "borang_permohonan");
+$db_host = 'localhost';
+$db_user = 'root';
+$db_pass = '';
+$db_nama = 'permohonan';
 
-if ($conn->connect_error) {
-    die("Database connection failed: " . $conn->connect_error);
+$sumber = isset($_GET['sumber']) ? $_GET['sumber'] : 'session';
+
+$data = array(
+    'nama' => '',
+    'no_matrik' => '',
+    'no_telefon' => '',
+    'emel' => '',
+    'jantina' => ''
+);
+
+$ralat = array();
+$mesej_db = '';
+
+if (isset($_SESSION['mesej_db'])) {
+    $mesej_db = $_SESSION['mesej_db'];
+    unset($_SESSION['mesej_db']);
 }
 
-$conn->set_charset("utf8mb4");
+if (isset($_SESSION['ralat'])) {
+    $ralat = $_SESSION['ralat'];
 
-$conn->query("CREATE TABLE IF NOT EXISTS permohonan (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    nama VARCHAR(150) NOT NULL,
-    no_matrik VARCHAR(50) NOT NULL,
-    email VARCHAR(150) NOT NULL,
-    no_telefon VARCHAR(30) NOT NULL,
-    tarikh_permohonan DATE NOT NULL,
-    no_kp VARCHAR(30) NOT NULL,
-    jantina VARCHAR(20) NOT NULL
-)");
+    if (isset($_SESSION['lama']) && is_array($_SESSION['lama'])) {
+        $data = array_merge($data, $_SESSION['lama']);
+    }
 
-$fields = [
-    'nama',
-    'no_matrik',
-    'email',
-    'no_telefon',
-    'tarikh_permohonan',
-    'no_kp',
-    'jantina'
-];
+    unset($_SESSION['ralat']);
+    unset($_SESSION['lama']);
 
-$view = $_GET['view'] ?? 'form';
-$edit = null;
-$formData = array_fill_keys($fields, '');
-$errors = $_SESSION['errors'] ?? [];
-$old = $_SESSION['old'] ?? [];
+} elseif ($sumber == 'session') {
 
-unset($_SESSION['errors'], $_SESSION['old']);
+    if (isset($_SESSION['permohonan']) && is_array($_SESSION['permohonan'])) {
+        $data = array_merge($data, $_SESSION['permohonan']);
+    }
 
-if (isset($_GET['edit'])) {
-    $id = (int) $_GET['edit'];
+} elseif ($sumber == 'cookies') {
 
-    $stmt = $conn->prepare("SELECT * FROM permohonan WHERE id = ?");
-    $stmt->bind_param("i", $id);
-    $stmt->execute();
+    if (isset($_COOKIE['permohonan'])) {
+        $c = json_decode($_COOKIE['permohonan'], true);
 
-    $edit = $stmt->get_result()->fetch_assoc();
-
-    if ($edit) {
-        foreach ($fields as $field) {
-            $formData[$field] = $edit[$field] ?? '';
+        if (is_array($c)) {
+            $data = array_merge($data, $c);
         }
     }
 
-    $view = 'form';
-} else {
-    if ($view === 'session' && isset($_SESSION['permohonan'])) {
-        $formData = array_merge($formData, $_SESSION['permohonan']);
-    } elseif ($view === 'cookies') {
-        foreach ($fields as $field) {
-            $formData[$field] = $_COOKIE['permohonan_' . $field] ?? '';
-        }
-    } elseif ($view === 'mysql') {
-        $latest = $conn->query("SELECT * FROM permohonan ORDER BY id DESC LIMIT 1")->fetch_assoc();
+} elseif ($sumber == 'mysql') {
 
-        if ($latest) {
-            foreach ($fields as $field) {
-                $formData[$field] = $latest[$field] ?? '';
+    $db = @mysqli_connect($db_host, $db_user, $db_pass, $db_nama);
+
+    if (!$db) {
+        $mesej_db = 'Tak boleh sambung MySQL: ' . mysqli_connect_error();
+    } else {
+        mysqli_set_charset($db, 'utf8mb4');
+
+        $hasil = mysqli_query($db, "SELECT * FROM permohonan WHERE id = 1");
+
+        if ($hasil) {
+            $baris = mysqli_fetch_assoc($hasil);
+
+            if ($baris) {
+                $data = array_merge($data, $baris);
             }
+        } else {
+            $mesej_db = 'Gagal membaca data: ' . mysqli_error($db);
         }
-    } elseif (isset($_SESSION['permohonan'])) {
-        $formData = array_merge($formData, $_SESSION['permohonan']);
+
+        mysqli_close($db);
     }
 }
 
-if (!empty($old)) {
-    $formData = array_merge($formData, $old);
+function h($teks) {
+    return htmlspecialchars((string)($teks ?? ''), ENT_QUOTES, 'UTF-8');
 }
 
-$result = $conn->query("SELECT * FROM permohonan ORDER BY id DESC");
+function salah($nama) {
+    global $ralat;
+    return isset($ralat[$nama]) ? ' is-invalid' : '';
+}
 
-function e($value) {
-    return htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8');
+function mesej($nama) {
+    global $ralat;
+
+    if (isset($ralat[$nama])) {
+        echo '<div class="invalid-feedback">' . h($ralat[$nama]) . '</div>';
+    }
+}
+
+function aktif($a, $b) {
+    return $a == $b ? 'btn-primary' : 'btn-outline-primary';
 }
 
 require 'borang.view.php';
+
 ?>
