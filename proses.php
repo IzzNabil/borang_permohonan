@@ -35,47 +35,40 @@ if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
     $errors['email'] = "Format email tidak sah.";
 }
 
+$editId = (int)($_POST['edit_id'] ?? 0);
+
 if (!empty($errors)) {
     $_SESSION['errors'] = $errors;
     $_SESSION['old'] = $data;
 
-    $editId = (int)($_POST['edit_id'] ?? 0);
-
-    header("Location: index.php" . ($editId ? "?edit=$editId" : ""));
+    header("Location: index.php" . ($editId > 0 ? "?edit=$editId" : ""));
     exit;
 }
 
-$editId = (int)($_POST['edit_id'] ?? 0);
-
 if ($editId > 0) {
     $sql = "UPDATE permohonan SET
-        nama=?,
-        no_matrik=?,
-        email=?,
-        no_telefon=?,
-        tarikh_permohonan=?,
-        no_kp=?,
-        no_pendaftaran=?,
-        jantina=?,
-        telefon=?
-        WHERE id=?";
+        nama = ?,
+        no_matrik = ?,
+        email = ?,
+        no_telefon = ?,
+        tarikh_permohonan = ?,
+        no_kp = ?,
+        jantina = ?
+        WHERE id = ?";
 
     $stmt = $conn->prepare($sql);
 
     $stmt->bind_param(
-        "sssssssssi",
+        "sssssssi",
         $data['nama'],
         $data['no_matrik'],
         $data['email'],
         $data['no_telefon'],
         $data['tarikh_permohonan'],
         $data['no_kp'],
-        $data['no_matrik'],
         $data['jantina'],
-        $data['no_telefon'],
         $editId
     );
-
 } else {
     $sql = "INSERT INTO permohonan (
         nama,
@@ -84,42 +77,36 @@ if ($editId > 0) {
         no_telefon,
         tarikh_permohonan,
         no_kp,
-        no_pendaftaran,
-        jantina,
-        program,
-        semester,
-        telefon,
-        blok,
-        sebab,
-        jenis_bilik
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', '', ?, '', '', '')";
+        jantina
+    ) VALUES (?, ?, ?, ?, ?, ?, ?)";
 
     $stmt = $conn->prepare($sql);
 
     $stmt->bind_param(
-        "sssssssss",
+        "sssssss",
         $data['nama'],
         $data['no_matrik'],
         $data['email'],
         $data['no_telefon'],
         $data['tarikh_permohonan'],
         $data['no_kp'],
-        $data['no_matrik'],
-        $data['jantina'],
-        $data['no_telefon']
+        $data['jantina']
     );
 }
 
 if ($stmt->execute()) {
+    $_SESSION['permohonan'] = $data;
+    $_SESSION['mesej'] = $editId > 0
+        ? "Data berjaya dikemaskini."
+        : "Data berjaya disimpan.";
+
     foreach ($data as $key => $value) {
         setcookie("permohonan_" . $key, $value, time() + 300, "/");
     }
-
-    $_SESSION['mesej'] = "Permohonan berjaya disimpan.";
 } else {
-    $_SESSION['mesej'] = "Permohonan gagal disimpan: " . $stmt->error;
+    $_SESSION['mesej'] = "Data gagal disimpan: " . $stmt->error;
 }
 
-header("Location: index.php?view=mysql");
+header("Location: index.php?view=session");
 exit;
 ?>
